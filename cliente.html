@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>HAdesk · Agendar Horário</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ===== THEME VARS (carregadas dinamicamente do salão) ===== */
+:root{
+  --accent:#1E90FF;--accent2:#0066FF;--accent-dim:rgba(30,144,255,0.12);--accent-glow:rgba(30,144,255,0.4);
+  --bg:#020617;--bg2:#0a1020;--bg3:#0f1830;
+  --surface:rgba(15,23,42,0.7);--surface2:rgba(20,30,55,0.85);
+  --border:rgba(30,144,255,0.12);--border2:rgba(30,144,255,0.28);
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#475569;
+  --wpp:#25d366;
+  --radius:16px;--radius-sm:10px;
+  --nav-h:58px;--bottom-h:68px;
+}
+
+/* ===== BASE ===== */
+html,body{height:100%;font-family:'Inter',sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;overflow-x:hidden}
+
+/* ===== SCREENS ===== */
+.screen{display:none;flex-direction:column;min-height:100vh}
+.screen.active{display:flex}
+
+/* ===== AUTH ===== */
+.auth-screen{background:var(--bg);min-height:100vh;display:flex;flex-direction:column;overflow-y:auto}
+.auth-screen::-webkit-scrollbar{width:0}
+.salon-banner{padding:2rem 1.5rem 2.5rem;text-align:center;position:relative;overflow:hidden;flex-shrink:0}
+.salon-banner::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:240px;height:240px;background:radial-gradient(circle,var(--accent-dim) 0%,transparent 70%);pointer-events:none}
+.salon-avatar-wrap{width:80px;height:80px;border-radius:50%;margin:0 auto 14px;border:3px solid var(--accent);overflow:hidden;position:relative;z-index:1;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:32px}
+.salon-avatar-wrap img{width:100%;height:100%;object-fit:cover}
+.salon-name{font-size:24px;font-weight:800;color:var(--text);font-family:'Space Grotesk';position:relative;z-index:1;letter-spacing:-.5px}
+.salon-address{font-size:12px;color:var(--text2);margin-top:5px;position:relative;z-index:1}
+.salon-pills{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap;position:relative;z-index:1}
+.s-pill{padding:4px 12px;border-radius:999px;font-size:11px;font-weight:500;border:1px solid var(--border2);color:var(--accent);background:var(--accent-dim)}
+
+.auth-card{background:var(--surface2);border-top:1px solid var(--border);border-radius:20px 20px 0 0;padding:1.5rem;margin-top:-1rem;flex:1}
+.auth-title{font-size:17px;font-weight:700;color:var(--text);margin-bottom:1.25rem;font-family:'Space Grotesk'}
+.form-group{margin-bottom:.85rem}
+.form-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:block}
+.form-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.75rem 1rem;font-size:14px;color:var(--text);font-family:'Inter';outline:none;transition:border-color .2s}
+.form-input:focus{border-color:var(--accent)}
+.form-input::placeholder{color:var(--text3)}
+
+.btn-primary{width:100%;padding:.9rem;border-radius:var(--radius-sm);border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter';transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-secondary{width:100%;padding:.75rem;border-radius:var(--radius-sm);border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;font-family:'Inter';margin-top:8px}
+.btn-ghost-link{background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;font-weight:600}
+.link-row{text-align:center;margin-top:1rem;font-size:13px;color:var(--text2)}
+.lgpd-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.85rem;margin-bottom:.85rem;font-size:12px;color:var(--text2);line-height:1.6}
+.lgpd-check{display:flex;align-items:flex-start;gap:8px;margin-top:8px;cursor:pointer}
+.lgpd-check input{width:16px;height:16px;margin-top:1px;accent-color:var(--accent);flex-shrink:0}
+.lgpd-check span{font-size:12px;color:var(--text2)}
+
+/* ===== TOP NAV ===== */
+.top-nav{height:var(--nav-h);background:rgba(2,6,23,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1.25rem;flex-shrink:0;position:sticky;top:0;z-index:40}
+.nav-logo{font-size:17px;font-weight:800;letter-spacing:-.5px;color:var(--text);font-family:'Space Grotesk'}
+.nav-logo span{color:var(--accent)}
+.user-tag{display:flex;align-items:center;gap:8px}
+.user-chip-sm{background:var(--surface);border:1px solid var(--border2);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--text2)}
+.logout-btn{font-size:11px;color:var(--text3);background:none;border:none;cursor:pointer;font-family:'Inter'}
+
+/* ===== MAIN AREA ===== */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(var(--bottom-h) + 1rem)}
+.main::-webkit-scrollbar{width:0}
+.page{display:none;padding:1rem 1.25rem;animation:fadeUp .28s ease both}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav{height:var(--bottom-h);background:rgba(2,6,23,.98);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;flex-shrink:0;padding-bottom:6px;position:sticky;bottom:0;z-index:30}
+.bn-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 14px;border-radius:var(--radius-sm);cursor:pointer;border:none;background:none;color:var(--text3);min-width:60px;transition:all .15s;font-family:'Inter'}
+.bn-item.active{color:var(--accent)}
+.bn-item svg{width:21px;height:21px;stroke-width:1.8}
+.bn-label{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-top:1px}
+
+/* ===== CARDS ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem;position:relative;overflow:hidden}
+.s-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.85rem}
+
+/* ===== STEP INDICATOR ===== */
+.step-bar{display:flex;align-items:center;gap:4px;margin-bottom:1.25rem}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);transition:all .3s}
+.step-dot.active{background:var(--accent);border-color:var(--accent);width:24px;border-radius:4px}
+.step-dot.done{background:var(--accent-dim);border-color:var(--accent)}
+.step-label{font-size:12px;color:var(--text2);margin-left:6px}
+
+/* ===== SERVICE GRID ===== */
+.svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.svc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;cursor:pointer;transition:all .2s;position:relative}
+.svc-card:hover{border-color:var(--border2)}
+.svc-card.selected{border-color:var(--accent);background:var(--accent-dim);box-shadow:0 0 16px var(--accent-glow)}
+.svc-card.promo{border-color:rgba(168,85,247,.3)}
+.svc-icon{font-size:24px;margin-bottom:6px}
+.svc-name{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
+.svc-dur{font-size:11px;color:var(--text3);margin-top:3px}
+.svc-price{font-size:13px;font-weight:700;color:var(--accent);margin-top:4px;font-family:'JetBrains Mono'}
+.svc-orig{font-size:11px;color:var(--text3);text-decoration:line-through;font-family:'JetBrains Mono'}
+.promo-chip{position:absolute;top:8px;right:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px}
+
+/* ===== WEEK STRIP ===== */
+.week-strip{display:flex;gap:6px;overflow-x:auto;margin-bottom:1rem;padding-bottom:4px;scrollbar-width:none}
+.week-strip::-webkit-scrollbar{display:none}
+.day-cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:46px;padding:8px 4px;border-radius:12px;cursor:pointer;border:1px solid var(--border);background:var(--surface);transition:all .2s;flex-shrink:0}
+.day-cell:hover{border-color:var(--border2)}
+.day-cell.selected{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+.day-cell.selected .dc-name,.day-cell.selected .dc-num{color:#fff}
+.day-cell.off{opacity:.35;cursor:not-allowed;pointer-events:none}
+.dc-name{font-size:9px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+.dc-num{font-size:15px;font-weight:700;color:var(--text)}
+
+/* ===== SLOTS ===== */
+.slots-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:1rem}
+.slot{padding:11px 6px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg3);text-align:center;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;font-family:'JetBrains Mono';color:var(--text2)}
+.slot:hover{border-color:var(--accent);color:var(--accent)}
+.slot.selected{border-color:var(--accent);background:var(--accent-dim);color:var(--accent)}
+.slot.busy{opacity:.3;cursor:not-allowed;pointer-events:none;text-decoration:line-through}
+
+/* ===== CONFIRM SUMMARY ===== */
+.confirm-summary{background:var(--bg3);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;border:1px solid var(--border)}
+.cs-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.cs-row:last-child{border-bottom:none;font-weight:700;font-size:15px;padding-top:10px}
+.cs-label{color:var(--text2)}
+.cs-val{color:var(--text)}
+.cs-total{color:var(--accent);font-family:'JetBrains Mono'}
+
+.wpp-btn{width:100%;padding:1rem;border-radius:var(--radius-sm);border:none;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Inter';display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px;transition:opacity .15s}
+.wpp-btn:hover{opacity:.9}
+.gcal-btn{width:100%;padding:.85rem;border-radius:var(--radius-sm);border:1px solid rgba(66,133,244,.4);background:rgba(66,133,244,.08);color:#4285f4;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter';display:flex;align-items:center;justify-content:center;gap:8px}
+
+/* ===== SUCCESS ===== */
+.success-wrap{text-align:center;padding:2rem 1rem}
+.success-icon{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;box-shadow:0 0 30px var(--accent-glow)}
+.success-title{font-family:'Space Grotesk';font-size:22px;font-weight:800;margin-bottom:8px}
+.success-sub{font-size:14px;color:var(--text2);line-height:1.6}
+
+/* ===== HISTORY ===== */
+.hist-item{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:var(--radius-sm);padding:.85rem 1rem;border:1px solid var(--border);margin-bottom:7px}
+.hist-icon{width:40px;height:40px;border-radius:10px;background:var(--accent-dim);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.hist-info{flex:1;min-width:0}
+.hist-svc{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-date{font-size:11px;color:var(--text3);margin-top:2px}
+.hist-val{font-family:'JetBrains Mono';font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0}
+.status-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;margin-top:3px}
+.status-badge.pending{background:rgba(234,179,8,.1);color:#facc15}
+.status-badge.done{background:rgba(34,197,94,.1);color:#4ade80}
+.status-badge.cancelled{background:rgba(239,68,68,.1);color:#f87171}
+
+/* ===== PROMO BANNER ===== */
+.promo-banner{background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--border2);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem;position:relative;overflow:hidden}
+.promo-glow{position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--accent-dim),transparent 70%)}
+.promo-badge-lg{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.promo-title{font-family:'Space Grotesk';font-size:18px;font-weight:700;color:var(--text);margin-bottom:4px}
+.promo-desc{font-size:13px;color:var(--text2);margin-bottom:12px}
+.promo-prices{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.promo-old{font-size:13px;color:var(--text3);text-decoration:line-through;font-family:'JetBrains Mono'}
+.promo-new{font-size:20px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono'}
+.promo-economy{font-size:12px;font-weight:700;background:var(--accent-dim);color:var(--accent);padding:3px 8px;border-radius:6px}
+.promo-valid{font-size:11px;color:var(--text3);margin-bottom:10px}
+
+/* ===== PERFIL ===== */
+.profile-header{text-align:center;padding:1.5rem 1rem 1rem}
+.p-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:0 auto 12px;border:3px solid var(--accent)}
+.p-nome{font-family:'Space Grotesk';font-size:18px;font-weight:700;color:var(--text)}
+.p-email{font-size:13px;color:var(--text2);margin-top:2px}
+
+/* ===== KPI BOXES ===== */
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem}
+.kpi-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.85rem;text-align:center}
+.kpi-lbl{font-size:9px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.kpi-val{font-family:'JetBrains Mono';font-size:16px;font-weight:700;color:var(--text)}
+
+/* ===== NEXT APT ===== */
+.next-apt{background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--border2);border-radius:var(--radius);padding:1rem;margin-bottom:1rem}
+.next-label{font-size:10px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+
+/* ===== EMPTY ===== */
+.empty{text-align:center;padding:40px 20px}
+.empty-icon{font-size:42px;margin-bottom:12px}
+.empty-text{font-size:14px;color:var(--text2);line-height:1.6}
+
+/* ===== NOTIFY ===== */
+#notif{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:10px 20px;border-radius:999px;font-size:13px;font-weight:500;z-index:500;transition:transform .3s;white-space:nowrap;backdrop-filter:blur(20px);max-width:90vw;text-align:center}
+#notif.show{transform:translateX(-50%) translateY(0)}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="notif"></div>
+
+<!-- ============ AUTH SCREEN ============ -->
+<div class="screen active" id="screen-auth">
+  <div class="auth-screen">
+    <!-- Banner do salão -->
+    <div class="salon-banner" id="salon-banner">
+      <div class="salon-avatar-wrap" id="salon-avatar-wrap">
+        <span id="salon-avatar-emoji">✂️</span>
+      </div>
+      <div class="salon-name" id="salon-name">Carregando...</div>
+      <div class="salon-address" id="salon-address"></div>
+      <div class="salon-pills" id="salon-pills"></div>
+    </div>
+
+    <!-- Card de autenticação -->
+    <div class="auth-card">
+      <!-- LOGIN -->
+      <div id="form-login">
+        <div class="auth-title">Entrar na sua conta</div>
+        <div class="form-group">
+          <label class="form-label">E-mail</label>
+          <input class="form-input" id="l-email" type="email" placeholder="seu@email.com"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Senha</label>
+          <input class="form-input" id="l-senha" type="password" placeholder="••••••••"/>
+        </div>
+        <button class="btn-primary" onclick="doLogin()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Entrar
+        </button>
+        <div class="link-row">Não tem conta? <button class="btn-ghost-link" onclick="showAuthForm('register')">Cadastre-se</button></div>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="form-register" class="hidden">
+        <div class="auth-title">Criar sua conta</div>
+        <div class="form-group">
+          <label class="form-label">Nome completo</label>
+          <input class="form-input" id="r-nome" type="text" placeholder="Seu nome"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">E-mail</label>
+          <input class="form-input" id="r-email" type="email" placeholder="seu@email.com"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">WhatsApp</label>
+          <input class="form-input" id="r-tel" type="tel" placeholder="(11) 99999-9999"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Data de nascimento</label>
+          <input class="form-input" id="r-aniv" type="date"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Senha</label>
+          <input class="form-input" id="r-senha" type="password" placeholder="Mínimo 6 caracteres"/>
+        </div>
+        <div class="lgpd-box">
+          <strong>Seus dados estão protegidos.</strong> Usamos suas informações apenas para gerenciar seus agendamentos e enviar lembretes pelo WhatsApp.
+          <label class="lgpd-check">
+            <input type="checkbox" id="lgpd-ok" accent-color="var(--accent)"/>
+            <span>Aceito os termos de uso e política de privacidade</span>
+          </label>
+        </div>
+        <button class="btn-primary" onclick="doRegister()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          Criar conta
+        </button>
+        <div class="link-row">Já tem conta? <button class="btn-ghost-link" onclick="showAuthForm('login')">Entrar</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP SCREEN ============ -->
+<div class="screen" id="screen-app">
+
+  <!-- TOP NAV -->
+  <nav class="top-nav">
+    <div class="nav-logo" id="nav-salon-name">HAdesk</div>
+    <div class="user-tag">
+      <span class="user-chip-sm" id="c-user-chip"></span>
+      <button class="logout-btn" onclick="doLogout()">Sair</button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- AGENDAR -->
+    <div class="page active" id="page-agendar">
+      <div id="prox-apt-wrap"></div>
+
+      <!-- STEP 1: Serviço -->
+      <div id="step-svc">
+        <div class="step-bar">
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <span class="step-label">Escolha o serviço</span>
+        </div>
+        <div class="s-title">Serviços disponíveis</div>
+        <div class="svc-grid" id="svc-grid"></div>
+        <button class="btn-primary" onclick="goStep2()" style="margin-top:8px">Continuar →</button>
+      </div>
+
+      <!-- STEP 2: Data -->
+      <div id="step-data" style="display:none">
+        <div class="step-bar">
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <span class="step-label">Escolha o dia</span>
+        </div>
+        <div class="s-title" id="step2-svc-label"></div>
+        <div class="week-strip" id="week-strip"></div>
+        <button class="btn-primary" onclick="goStep3()">Continuar →</button>
+        <button class="btn-secondary" onclick="goBack(2)">← Voltar</button>
+      </div>
+
+      <!-- STEP 3: Horário -->
+      <div id="step-hora" style="display:none">
+        <div class="step-bar">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <span class="step-label">Escolha o horário</span>
+        </div>
+        <div class="s-title" id="step3-label"></div>
+        <div class="slots-grid" id="slots-grid"></div>
+        <button class="btn-primary" onclick="goStep4()">Continuar →</button>
+        <button class="btn-secondary" onclick="goBack(3)">← Voltar</button>
+      </div>
+
+      <!-- STEP 4: Confirmar -->
+      <div id="step-confirm" style="display:none">
+        <div class="step-bar">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <span class="step-label">Confirmação</span>
+        </div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="s-title">Resumo do agendamento</div>
+          <div class="confirm-summary" id="confirm-summary"></div>
+          <div class="wpp-btn" onclick="confirmBooking()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            Confirmar via WhatsApp
+          </div>
+          <button class="gcal-btn" onclick="addToCalendar()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Adicionar ao Google Agenda
+          </button>
+        </div>
+        <button class="btn-secondary" onclick="goBack(4)">← Voltar</button>
+      </div>
+
+      <!-- STEP SUCCESS -->
+      <div id="step-success" style="display:none">
+        <div class="success-wrap">
+          <div class="success-icon">✅</div>
+          <div class="success-title">Agendamento confirmado!</div>
+          <div class="success-sub" id="success-text"></div>
+          <p style="font-size:12px;color:var(--text3);margin-top:12px">Você receberá um lembrete pelo WhatsApp 📱</p>
+        </div>
+        <button class="btn-primary" onclick="resetBooking()" style="margin-top:8px">Fazer novo agendamento</button>
+      </div>
+    </div>
+
+    <!-- PROMOÇÕES -->
+    <div class="page" id="page-promos">
+      <div class="s-title" style="font-size:14px;margin-bottom:16px">Promoções ativas</div>
+      <div id="promos-container"></div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="page" id="page-historico">
+      <div class="kpi-row">
+        <div class="kpi-box"><div class="kpi-lbl">Visitas</div><div class="kpi-val" id="h-total">0</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">Gasto</div><div class="kpi-val" id="h-gasto">R$0</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">Próximo</div><div class="kpi-val" id="h-prox">—</div></div>
+      </div>
+      <div id="hist-list"></div>
+    </div>
+
+    <!-- PERFIL -->
+    <div class="page" id="page-perfil">
+      <div class="profile-header">
+        <div class="p-avatar" id="p-avatar"></div>
+        <div class="p-nome" id="p-nome"></div>
+        <div class="p-email" id="p-email"></div>
+      </div>
+      <div class="card">
+        <div class="s-title">Editar perfil</div>
+        <div class="form-group"><label class="form-label">Nome</label><input class="form-input" id="pf-nome" type="text"/></div>
+        <div class="form-group"><label class="form-label">WhatsApp</label><input class="form-input" id="pf-tel" type="tel"/></div>
+        <div class="form-group"><label class="form-label">Data de nascimento</label><input class="form-input" id="pf-aniv" type="date"/></div>
+        <button class="btn-primary" onclick="saveProfile()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salvar
+        </button>
+      </div>
+      <div class="card">
+        <button onclick="doLogout()" style="background:none;border:none;color:#f87171;font-size:14px;cursor:pointer;font-family:'Inter';display:flex;align-items:center;gap:8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sair da conta
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="bn-item active" onclick="cGoPage('agendar',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span class="bn-label">Agendar</span>
+    </button>
+    <button class="bn-item" onclick="cGoPage('promos',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+      <span class="bn-label">Promoções</span>
+    </button>
+    <button class="bn-item" onclick="cGoPage('historico',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+      <span class="bn-label">Histórico</span>
+    </button>
+    <button class="bn-item" onclick="cGoPage('perfil',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span class="bn-label">Perfil</span>
+    </button>
+  </nav>
+</div><!-- /screen-app -->
+
+<script>
+// ===== SUPABASE =====
+const SUPA_URL='https://rkknyxmrugmszynmeleh.supabase.co/rest/v1';
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJra255eG1ydWdtc3p5bm1lbGVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxNzYzMDYsImV4cCI6MjA5Mzc1MjMwNn0.7zj23eM6MvV0K0z4WiL0T2EWPo_G3lTfY2r3xezL_Eo';
+const SB_H={'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+const SB={
+  async get(t,q=''){const r=await fetch(`${SUPA_URL}/${t}${q}`,{headers:SB_H});if(!r.ok)throw await r.json();return r.json()},
+  async post(t,b){const r=await fetch(`${SUPA_URL}/${t}`,{method:'POST',headers:SB_H,body:JSON.stringify(b)});if(!r.ok)throw await r.json();return r.json()},
+  async patch(t,q,b){const r=await fetch(`${SUPA_URL}/${t}${q}`,{method:'PATCH',headers:SB_H,body:JSON.stringify(b)});if(!r.ok)throw await r.json();return r.json()}
+};
+
+// ===== LOCAL CACHE =====
+const ls=(k,v)=>v===undefined?JSON.parse(localStorage.getItem(k)||'null'):localStorage.setItem(k,JSON.stringify(v));
+
+const urlParams=new URLSearchParams(window.location.search);
+const SALON_ID=urlParams.get('salon')||ls('last_salon')||'demo';
+if(SALON_ID!=='demo')ls('last_salon',SALON_ID);
+
+let clientUser=ls('clientUser_'+SALON_ID);
+let selSvc=null,selDate=null,selSlot=null;
+let _salonData=null,_svcs=[],_promos=[],_apts=[];
+
+// ===== SALON DATA FROM SUPABASE =====
+async function loadSalon(){
+  try{
+    const res=await SB.get('profissionais',`?id=eq.${SALON_ID}&limit=1`);
+    if(res&&res[0]){
+      _salonData=res[0];
+      // check blocked
+      if(_salonData.bloqueado){
+        document.body.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#f87171;font-family:Inter;text-align:center;padding:24px"><div><div style="font-size:48px;margin-bottom:16px">🔒</div><div style="font-size:20px;font-weight:700">Página temporariamente indisponível</div><div style="font-size:14px;margin-top:8px;color:#888">Entre em contato com o estabelecimento.</div></div></div>`;
+        return false;
+      }
+    }
+  }catch(e){console.warn('loadSalon offline',e)}
+  return true;
+}
+function getSalon(){
+  if(_salonData)return{nome:_salonData.nome,emoji:_salonData.emoji||'✂️',photo:_salonData.photo_url||'',end:_salonData.endereco||'',wpp:_salonData.whatsapp||''};
+  return{nome:'Salão',emoji:'✂️',photo:'',end:'',wpp:''};
+}
+function getTheme(){return _salonData?.tema||'blue'}
+
+async function loadSvcs(){
+  // Serviços ficam no localStorage do profissional por enquanto
+  _svcs=ls('svcs_'+SALON_ID)||[{id:1,nome:'Corte Masculino',ico:'✂️',val:50,dur:30},{id:2,nome:'Barba',ico:'🪒',val:35,dur:30},{id:3,nome:'Combo',ico:'💈',val:75,dur:60}];
+}
+function getSvcs(){return _svcs}
+
+async function loadPromos(){
+  _promos=ls('promos_'+SALON_ID)||[];
+}
+function getPromos(){return _promos}
+
+async function loadApts(){
+  try{
+    _apts=await SB.get('agendamentos',`?profissional_id=eq.${SALON_ID}&order=data.asc,hora.asc`);
+    _apts=_apts.map(a=>({...a,client:a.cliente_nome,wpp:a.cliente_wpp,service:a.servico,date:a.data,time:a.hora?.substring(0,5),val:parseFloat(a.valor||0)}));
+  }catch(e){_apts=[]}
+}
+function getAllApts(){return _apts}
+function getMyApts(){return _apts.filter(a=>a.cliente_email===clientUser?.email||a.wpp===clientUser?.telefone?.replace(/\D/g,''))}
+
+async function saveAptSupa(apt){
+  try{
+    const row={profissional_id:SALON_ID,cliente_nome:apt.client,cliente_wpp:apt.wpp,cliente_email:apt.clientEmail||'',servico:apt.service,valor:apt.val,data:apt.date,hora:apt.time,status:'pending'};
+    const res=await SB.post('agendamentos',row);
+    const inserted={...res[0],client:res[0].cliente_nome,wpp:res[0].cliente_wpp,service:res[0].servico,date:res[0].data,time:res[0].hora?.substring(0,5),val:parseFloat(res[0].valor||0)};
+    _apts.push(inserted);
+    return inserted;
+  }catch(e){console.error('saveApt',e);return null}
+}
+
+function getCfg(){return ls('cfg_'+SALON_ID)||{taxaCred:3.9,taxaDeb:2.0,open:'08:00',close:'18:00',interval:30,days:[1,2,3,4,5,6]}}
+
+// ===== APPLY THEME =====
+function applyTheme(){
+  const theme=getTheme();
+  const root=document.documentElement;
+  const themes={
+    blue:{accent:'#1E90FF',accent2:'#0066FF',dim:'rgba(30,144,255,0.12)',glow:'rgba(30,144,255,0.4)',bg:'#020617',bg2:'#0a1020',bg3:'#0f1830',surface:'rgba(15,23,42,0.7)',surface2:'rgba(20,30,55,0.85)',border:'rgba(30,144,255,0.12)',border2:'rgba(30,144,255,0.28)',text:'#e2e8f0',text2:'#94a3b8',text3:'#475569'},
+    rosa:{accent:'#FF6B9D',accent2:'#e0457a',dim:'rgba(255,107,157,0.12)',glow:'rgba(255,107,157,0.4)',bg:'#0f0008',bg2:'#1a0a14',bg3:'#220d1a',surface:'rgba(42,15,30,0.7)',surface2:'rgba(55,20,42,0.85)',border:'rgba(255,107,157,0.12)',border2:'rgba(255,107,157,0.28)',text:'#e2e8f0',text2:'#b094a4',text3:'#7a5468'},
+    verde:{accent:'#00D68F',accent2:'#00a86b',dim:'rgba(0,214,143,0.12)',glow:'rgba(0,214,143,0.4)',bg:'#000e07',bg2:'#001a0f',bg3:'#002a18',surface:'rgba(0,30,18,0.7)',surface2:'rgba(0,42,26,0.85)',border:'rgba(0,214,143,0.12)',border2:'rgba(0,214,143,0.28)',text:'#e2e8f0',text2:'#7ab09a',text3:'#3a6a50'},
+    branco:{accent:'#1a1a2e',accent2:'#16213e',dim:'rgba(26,26,46,0.08)',glow:'rgba(26,26,46,0.2)',bg:'#f0f4ff',bg2:'#e8edf8',bg3:'#dde3f5',surface:'rgba(255,255,255,0.8)',surface2:'rgba(255,255,255,0.95)',border:'rgba(26,26,46,0.1)',border2:'rgba(26,26,46,0.2)',text:'#1a1a2e',text2:'#4a4a6a',text3:'#8a8aaa'},
+    black:{accent:'#ffffff',accent2:'#cccccc',dim:'rgba(255,255,255,0.07)',glow:'rgba(255,255,255,0.2)',bg:'#000000',bg2:'#0a0a0a',bg3:'#111111',surface:'rgba(20,20,20,0.85)',surface2:'rgba(30,30,30,0.95)',border:'rgba(255,255,255,0.06)',border2:'rgba(255,255,255,0.14)',text:'#f0f0f0',text2:'#888888',text3:'#444444'},
+  };
+  const t=themes[theme]||themes.blue;
+  root.style.setProperty('--accent',t.accent);
+  root.style.setProperty('--accent2',t.accent2);
+  root.style.setProperty('--accent-dim',t.dim);
+  root.style.setProperty('--accent-glow',t.glow);
+  root.style.setProperty('--bg',t.bg);
+  root.style.setProperty('--bg2',t.bg2);
+  root.style.setProperty('--bg3',t.bg3);
+  root.style.setProperty('--surface',t.surface);
+  root.style.setProperty('--surface2',t.surface2);
+  root.style.setProperty('--border',t.border);
+  root.style.setProperty('--border2',t.border2);
+  root.style.setProperty('--text',t.text);
+  root.style.setProperty('--text2',t.text2);
+  root.style.setProperty('--text3',t.text3);
+  document.body.style.background=t.bg;
+  document.body.style.color=t.text;
+  // nav bg
+  document.querySelectorAll('.top-nav,.bottom-nav').forEach(el=>{el.style.background=t.bg+'f8'});
+}
+
+// ===== INIT SALON UI =====
+async function initSalonUI(){
+  const ok=await loadSalon();
+  if(!ok)return;
+  await Promise.all([loadSvcs(),loadPromos(),loadApts()]);
+  applyTheme();
+  const s=getSalon();
+  document.getElementById('salon-name').textContent=s.nome||'Salão';
+  document.getElementById('salon-address').textContent=s.end||'';
+  document.getElementById('nav-salon-name').innerHTML=s.nome||'HAdesk';
+  const aw=document.getElementById('salon-avatar-wrap');
+  if(s.photo){aw.innerHTML=`<img src="${s.photo}" style="width:100%;height:100%;object-fit:cover"/>`;}
+  else{document.getElementById('salon-avatar-emoji').textContent=s.emoji||'✂️'}
+  const pills=document.getElementById('salon-pills');
+  pills.innerHTML=getSvcs().slice(0,4).map(sv=>`<span class="s-pill">${sv.ico} ${sv.nome}</span>`).join('');
+}
+
+// ===== AUTH =====
+function showAuthForm(f){
+  document.getElementById('form-login').classList.toggle('hidden',f!=='login');
+  document.getElementById('form-register').classList.toggle('hidden',f!=='register');
+}
+async function doLogin(){
+  const email=document.getElementById('l-email').value.trim();
+  const senha=document.getElementById('l-senha').value;
+  if(!email||!senha){notify('⚠️ Preencha e-mail e senha');return}
+  notify('⏳ Entrando...');
+  try{
+    const users=await SB.get('clientes',`?email=eq.${encodeURIComponent(email)}&senha=eq.${encodeURIComponent(senha)}&profissional_id=eq.${SALON_ID}&limit=1`);
+    if(!users||!users.length){notify('❌ E-mail ou senha incorretos');return}
+    clientUser=users[0]; ls('clientUser_'+SALON_ID,clientUser);
+    enterApp(clientUser);
+  }catch(e){notify('❌ Erro ao conectar')}
+}
+async function doRegister(){
+  const nome=document.getElementById('r-nome').value.trim();
+  const email=document.getElementById('r-email').value.trim();
+  const tel=document.getElementById('r-tel').value.trim();
+  const aniversario=document.getElementById('r-aniv').value||null;
+  const senha=document.getElementById('r-senha').value;
+  const lgpd=document.getElementById('lgpd-ok').checked;
+  if(!nome||!email||!senha){notify('⚠️ Preencha nome, e-mail e senha');return}
+  if(!lgpd){notify('⚠️ Aceite os termos para continuar');return}
+  if(senha.length<6){notify('⚠️ Senha mínima de 6 caracteres');return}
+  notify('⏳ Criando conta...');
+  try{
+    const exist=await SB.get('clientes',`?email=eq.${encodeURIComponent(email)}&profissional_id=eq.${SALON_ID}&limit=1`);
+    if(exist&&exist.length){notify('❌ E-mail já cadastrado');return}
+    const res=await SB.post('clientes',{profissional_id:SALON_ID,nome,email,telefone:tel,aniversario,senha});
+    if(!res||!res[0]){notify('❌ Erro ao criar conta');return}
+    clientUser=res[0]; ls('clientUser_'+SALON_ID,clientUser);
+    enterApp(clientUser);
+  }catch(e){console.error(e);notify('❌ Erro: '+(e.message||'tente novamente'))}
+}
+function doLogout(){
+  ls('clientUser_'+SALON_ID,null); clientUser=null;
+  document.getElementById('screen-app').classList.remove('active');
+  document.getElementById('screen-app').style.display='none';
+  document.getElementById('screen-auth').classList.add('active');
+  selSvc=null;selDate=null;selSlot=null;
+}
+function enterApp(u){
+  document.getElementById('screen-auth').classList.remove('active');
+  document.getElementById('screen-auth').style.display='none';
+  document.getElementById('screen-app').classList.add('active');
+  document.getElementById('screen-app').style.display='flex';
+  document.getElementById('c-user-chip').textContent='Olá, '+u.nome.split(' ')[0]+'!';
+  renderBookingPage();
+  checkProxApt();
+  renderPerfil();
+}
+
+// ===== NAVIGATION =====
+function cGoPage(page,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bn-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(page==='promos')renderPromos();
+  if(page==='historico')renderHistorico();
+  if(page==='perfil')renderPerfil();
+  if(page==='agendar'){renderBookingPage();checkProxApt();}
+}
+
+// ===== BOOKING =====
+function renderBookingPage(){
+  // Service grid
+  const svcs=getSvcs();
+  const promos=getPromos().filter(p=>p.ate>=new Date().toISOString().split('T')[0]);
+  const el=document.getElementById('svc-grid');
+  el.innerHTML=svcs.map(s=>{
+    const promo=promos.find(p=>p.nome.toLowerCase().includes(s.nome.toLowerCase().split(' ')[0].toLowerCase()));
+    return `<div class="svc-card${promo?' promo':''}" onclick="selectSvc(${s.id},this)">
+      ${promo?`<div class="promo-chip">-${((1-promo.promo/promo.orig)*100).toFixed(0)}%</div>`:''}
+      <div class="svc-icon">${s.ico||'✂️'}</div>
+      <div class="svc-name">${s.nome}</div>
+      <div class="svc-dur">${s.dur} min</div>
+      ${promo?`<div class="svc-orig">R$ ${parseFloat(s.val).toFixed(2)}</div><div class="svc-price">R$ ${parseFloat(promo.promo).toFixed(2)}</div>`:`<div class="svc-price">R$ ${parseFloat(s.val).toFixed(2)}</div>`}
+    </div>`;
+  }).join('');
+  // pre-select first
+  if(svcs.length&&!selSvc){
+    selSvc={...svcs[0]};
+    document.querySelector('.svc-card')?.classList.add('selected');
+  }
+}
+function selectSvc(id,el){
+  document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  const svcs=getSvcs();
+  const s=svcs.find(s=>s.id==id);
+  if(s){
+    const promos=getPromos().filter(p=>p.ate>=new Date().toISOString().split('T')[0]);
+    const promo=promos.find(p=>p.nome.toLowerCase().includes(s.nome.toLowerCase().split(' ')[0].toLowerCase()));
+    selSvc={...s,promoVal:promo?promo.promo:null,icon:s.ico||'✂️'};
+  }
+}
+function goStep2(){
+  if(!selSvc){notify('⚠️ Selecione um serviço');return}
+  document.getElementById('step-svc').style.display='none';
+  document.getElementById('step-data').style.display='block';
+  document.getElementById('step2-svc-label').textContent=selSvc.ico+' '+selSvc.nome+' — escolha o dia';
+  renderWeekStrip();
+}
+function renderWeekStrip(){
+  const strip=document.getElementById('week-strip');
+  strip.innerHTML='';
+  const cfg=getCfg();
+  const today=new Date();
+  const days=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+  for(let i=0;i<30;i++){
+    const d=new Date(today);d.setDate(today.getDate()+i);
+    const ds=d.toISOString().split('T')[0];
+    const dow=d.getDay();
+    const isOff=!cfg.days.includes(dow);
+    const isSel=ds===selDate;
+    const cell=document.createElement('div');
+    cell.className='day-cell'+(isOff?' off':'')+(isSel?' selected':'');
+    cell.innerHTML=`<span class="dc-name">${days[dow]}</span><span class="dc-num">${d.getDate()}</span>`;
+    if(!isOff)cell.onclick=()=>{selDate=ds;document.querySelectorAll('.day-cell').forEach(c=>c.classList.remove('selected'));cell.classList.add('selected')};
+    strip.appendChild(cell);
+  }
+  if(!selDate){
+    // auto-select first available
+    const first=Array.from(strip.children).find(c=>!c.classList.contains('off'));
+    if(first){first.click()}
+  }
+}
+function goStep3(){
+  if(!selDate){notify('⚠️ Selecione um dia');return}
+  document.getElementById('step-data').style.display='none';
+  document.getElementById('step-hora').style.display='block';
+  const d=new Date(selDate+'T12:00:00');
+  document.getElementById('step3-label').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+  renderSlots();
+}
+function renderSlots(){
+  const cfg=getCfg();
+  const slots=[];
+  const[sh,sm]=cfg.open.split(':').map(Number);
+  const[eh,em]=cfg.close.split(':').map(Number);
+  let cur=sh*60+sm;
+  const end=eh*60+em;
+  while(cur<end){
+    const h=String(Math.floor(cur/60)).padStart(2,'0');
+    const m=String(cur%60).padStart(2,'0');
+    slots.push(h+':'+m);
+    cur+=parseInt(cfg.interval||30);
+  }
+  const busyApts=getAllApts().filter(a=>a.date===selDate&&a.status!=='cancelled');
+  const busySlots=new Set(busyApts.map(a=>a.time));
+  const grid=document.getElementById('slots-grid');
+  grid.innerHTML=slots.map(s=>`<div class="slot${busySlots.has(s)?' busy':''}${s===selSlot?' selected':''}" onclick="selectSlot('${s}',this)">${s}</div>`).join('');
+}
+function selectSlot(slot,el){
+  selSlot=slot;
+  document.querySelectorAll('.slot').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function goStep4(){
+  if(!selSlot){notify('⚠️ Selecione um horário');return}
+  document.getElementById('step-hora').style.display='none';
+  document.getElementById('step-confirm').style.display='block';
+  const val=selSvc.promoVal||selSvc.val;
+  const d=new Date(selDate+'T12:00:00');
+  const dateStr=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  document.getElementById('confirm-summary').innerHTML=`
+    <div class="cs-row"><span class="cs-label">Serviço</span><span class="cs-val">${selSvc.ico||'✂️'} ${selSvc.nome}</span></div>
+    <div class="cs-row"><span class="cs-label">Duração</span><span class="cs-val">${selSvc.dur} min</span></div>
+    <div class="cs-row"><span class="cs-label">Data</span><span class="cs-val">${dateStr}</span></div>
+    <div class="cs-row"><span class="cs-label">Horário</span><span class="cs-val">${selSlot}h</span></div>
+    ${selSvc.promoVal?`<div class="cs-row"><span class="cs-label">De</span><span class="cs-val" style="text-decoration:line-through;color:var(--text3)">R$ ${parseFloat(selSvc.val).toFixed(2)}</span></div>`:''}
+    <div class="cs-row"><span class="cs-label">Total</span><span class="cs-total">R$ ${parseFloat(val).toFixed(2)}</span></div>
+  `;
+}
+function goBack(step){
+  if(step===2){document.getElementById('step-data').style.display='none';document.getElementById('step-svc').style.display='block'}
+  if(step===3){document.getElementById('step-hora').style.display='none';document.getElementById('step-data').style.display='block'}
+  if(step===4){document.getElementById('step-confirm').style.display='none';document.getElementById('step-hora').style.display='block'}
+}
+async function confirmBooking(){
+  const s=getSalon();
+  const val=selSvc.promoVal||selSvc.val;
+  const d=new Date(selDate+'T12:00:00');
+  const dateStr=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+  const msg=`Olá! Gostaria de confirmar meu agendamento no *${s.nome}*:\n\n${selSvc.ico||'✂️'} *Serviço:* ${selSvc.nome}\n📅 *Data:* ${dateStr}\n🕐 *Horário:* ${selSlot}h\n💰 *Valor:* R$ ${parseFloat(val).toFixed(2)}\n\n_Aguardo confirmação! 🙏_`;
+  notify('⏳ Confirmando...');
+  const saved=await saveAptSupa({
+    client:clientUser.nome,
+    wpp:clientUser.telefone?.replace(/\D/g,'')||'',
+    clientEmail:clientUser.email,
+    service:selSvc.nome,
+    date:selDate,
+    time:selSlot,
+    val:parseFloat(val)
+  });
+  const wppNum=s.wpp?.replace(/\D/g,'')||'';
+  if(wppNum)window.open(`https://wa.me/${wppNum}?text=${encodeURIComponent(msg)}`,'_blank');
+  ['step-svc','step-data','step-hora','step-confirm'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('step-success').style.display='block';
+  document.getElementById('success-text').innerHTML=`<strong>${selSvc.ico||'✂️'} ${selSvc.nome}</strong><br>${dateStr} às ${selSlot}h<br><span style="color:var(--accent);font-family:'JetBrains Mono'">R$ ${parseFloat(val).toFixed(2)}</span>`;
+  checkProxApt();
+}
+function addToCalendar(){
+  if(!selDate||!selSlot||!selSvc){return}
+  const s=getSalon();
+  const start=selDate.replace(/-/g,'')+'T'+selSlot.replace(':','')+'00';
+  const d=new Date(selDate+'T'+selSlot+':00');
+  d.setMinutes(d.getMinutes()+(selSvc.dur||60));
+  const end=d.toISOString().replace(/[-:]/g,'').split('.')[0];
+  const url=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(selSvc.nome+' — '+s.nome)}&dates=${start}/${end}&details=${encodeURIComponent('Agendado via HAdesk')}`;
+  window.open(url,'_blank');
+}
+function resetBooking(){
+  selSvc=null;selDate=null;selSlot=null;
+  ['step-data','step-hora','step-confirm','step-success'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('step-svc').style.display='block';
+  renderBookingPage();
+}
+function checkProxApt(){
+  const today=new Date().toISOString().split('T')[0];
+  const myApts=getMyApts().filter(a=>a.status==='pending'&&a.date>=today).sort((a,b)=>a.date+a.time<b.date+b.time?-1:1);
+  const el=document.getElementById('prox-apt-wrap');
+  if(!el)return;
+  if(!myApts.length){el.innerHTML='';return}
+  const a=myApts[0];
+  const d=new Date(a.date+'T12:00:00');
+  const dateStr=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+  el.innerHTML=`<div class="next-apt">
+    <div class="next-label">Próximo agendamento</div>
+    <div style="font-size:15px;font-weight:700;color:var(--text)">${a.service}</div>
+    <div style="font-size:13px;color:var(--text2);margin-top:3px">${dateStr} às ${a.time}h</div>
+    <div style="font-size:12px;color:var(--accent);font-family:'JetBrains Mono';margin-top:4px">R$ ${parseFloat(a.val||0).toFixed(2)}</div>
+  </div>`;
+}
+
+// ===== HISTORICO =====
+function renderHistorico(){
+  const apts=getMyApts().sort((a,b)=>b.id-a.id);
+  const total=apts.length;
+  const gasto=apts.reduce((s,a)=>s+(a.val||0),0);
+  const today=new Date().toISOString().split('T')[0];
+  const prox=apts.filter(a=>a.status==='pending'&&a.date>=today).sort((a,b)=>a.date+a.time<b.date+b.time?-1:1)[0];
+  document.getElementById('h-total').textContent=total;
+  document.getElementById('h-gasto').textContent='R$'+(gasto>=1000?(gasto/1000).toFixed(1)+'k':gasto.toFixed(0));
+  document.getElementById('h-prox').textContent=prox?prox.time:'—';
+  const svcs=getSvcs();
+  const el=document.getElementById('hist-list');
+  if(!apts.length){el.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Você ainda não tem agendamentos.</div></div>';return}
+  el.innerHTML=apts.map(a=>{
+    const svc=svcs.find(s=>s.nome===a.service)||{ico:'✂️'};
+    const d=new Date(a.date+'T12:00:00');
+    const dateStr=d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
+    const sl=a.status||'pending';
+    const labels={pending:'Pendente',done:'Concluído',cancelled:'Cancelado'};
+    return `<div class="hist-item">
+      <div class="hist-icon">${svc.ico||'✂️'}</div>
+      <div class="hist-info">
+        <div class="hist-svc">${a.service}</div>
+        <div class="hist-date">📅 ${dateStr} · 🕐 ${a.time}h</div>
+        <span class="status-badge ${sl}">${labels[sl]||sl}</span>
+      </div>
+      <div class="hist-val">R$ ${parseFloat(a.val||0).toFixed(2)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== PROMOS =====
+function renderPromos(){
+  const promos=getPromos();
+  const today=new Date().toISOString().split('T')[0];
+  const active=promos.filter(p=>p.ate>=today);
+  const el=document.getElementById('promos-container');
+  if(!active.length){el.innerHTML=`<div class="card"><div class="empty"><div class="empty-icon">🏷️</div><div class="empty-text">Nenhuma promoção ativa no momento.<br>Volte em breve!</div></div></div>`;return}
+  el.innerHTML=active.map(p=>{
+    const disc=((1-p.promo/p.orig)*100).toFixed(0);
+    return `<div class="promo-banner">
+      <div class="promo-glow"></div>
+      <div class="promo-badge-lg">PROMOÇÃO ATIVA · ${disc}% OFF</div>
+      <div class="promo-title">${p.nome}</div>
+      <div class="promo-desc">${p.desc||''}</div>
+      <div class="promo-prices">
+        <div class="promo-old">R$ ${parseFloat(p.orig).toFixed(2)}</div>
+        <div class="promo-new">R$ ${parseFloat(p.promo).toFixed(2)}</div>
+        <div class="promo-economy">🏷 -${disc}%</div>
+      </div>
+      <div class="promo-valid">Válida até ${new Date(p.ate+'T12:00:00').toLocaleDateString('pt-BR')}</div>
+      <button class="btn-primary" style="padding:.7rem" onclick="cGoPage('agendar',document.querySelector('.bn-item'))">Agendar com desconto →</button>
+    </div>`;
+  }).join('');
+}
+
+// ===== PERFIL =====
+function renderPerfil(){
+  if(!clientUser)return;
+  const initial=clientUser.nome.charAt(0).toUpperCase();
+  document.getElementById('p-avatar').textContent=initial;
+  document.getElementById('p-nome').textContent=clientUser.nome;
+  document.getElementById('p-email').textContent=clientUser.email;
+  document.getElementById('pf-nome').value=clientUser.nome||'';
+  document.getElementById('pf-tel').value=clientUser.tel||'';
+  document.getElementById('pf-aniv').value=clientUser.aniversario||'';
+}
+async function saveProfile(){
+  const nome=document.getElementById('pf-nome').value.trim()||clientUser.nome;
+  const telefone=document.getElementById('pf-tel').value.trim();
+  const aniversario=document.getElementById('pf-aniv').value||null;
+  notify('⏳ Salvando...');
+  try{
+    const res=await SB.patch('clientes',`?id=eq.${clientUser.id}`,{nome,telefone,aniversario});
+    if(res&&res[0]){clientUser={...clientUser,...res[0]};ls('clientUser_'+SALON_ID,clientUser)}
+    document.getElementById('c-user-chip').textContent='Olá, '+clientUser.nome.split(' ')[0]+'!';
+    renderPerfil();notify('✅ Perfil salvo!');
+  }catch(e){notify('❌ Erro ao salvar')}
+}
+
+// ===== NOTIFY =====
+function notify(msg){const el=document.getElementById('notif');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2800)}
+
+// ===== INIT =====
+initSalonUI().then(()=>{
+  if(clientUser){enterApp(clientUser);}
+});
+</script>
+</body>
+</html>

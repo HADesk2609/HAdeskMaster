@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAdesk · Master Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+  body { background: radial-gradient(ellipse at top, #0a1628 0%, #020617 50%, #000 100%); color: white; min-height: 100vh; }
+  .font-display { font-family: 'Space Grotesk', sans-serif; }
+  .card-dark {
+    background: linear-gradient(180deg, rgba(15,23,42,0.6) 0%, rgba(2,6,23,0.8) 100%);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(30,144,255,0.15);
+    border-radius: 16px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #1E90FF 0%, #0066FF 100%);
+    box-shadow: 0 4px 20px rgba(30,144,255,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    color: white; border: none; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-primary:hover { box-shadow: 0 4px 30px rgba(30,144,255,0.6); transform: translateY(-1px); }
+  input, select, textarea {
+    background: rgba(15,23,42,0.6);
+    border: 1px solid #334155;
+    color: white;
+    border-radius: 10px;
+    padding: 10px 14px;
+    width: 100%;
+    outline: none;
+    font-size: 14px;
+  }
+  input:focus, select:focus, textarea:focus { border-color: #1E90FF; }
+  .logo-ha { color: #1E90FF; font-weight: 900; text-shadow: 0 0 20px rgba(30,144,255,0.5); }
+  .logo-desk { color: white; font-weight: 300; }
+  
+  /* LOGIN */
+  .login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .login-screen::before {
+    content: '';
+    position: absolute;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 800px;
+    background: radial-gradient(circle, rgba(30,144,255,0.15) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .login-card {
+    width: 100%; max-width: 440px;
+    padding: 40px;
+    position: relative;
+    z-index: 1;
+  }
+  .crown-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(30,144,255,0.1);
+    border: 1px solid rgba(30,144,255,0.3);
+    color: #60a5fa;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  
+  /* LAYOUT */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 256px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.6), rgba(2,6,23,0.8));
+    border-right: 1px solid rgba(30,144,255,0.1);
+    padding: 16px;
+    flex-shrink: 0;
+  }
+  .sidebar .brand { padding-bottom: 24px; border-bottom: 1px solid #1e293b; margin-bottom: 16px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 10px;
+    background: none; border: none;
+    color: #94a3b8; font-size: 14px; text-align: left;
+    cursor: pointer; transition: all 0.2s; width: 100%;
+  }
+  .nav-item:hover { background: rgba(30,41,59,0.5); color: white; }
+  .nav-item.active { background: linear-gradient(135deg, #1E90FF, #0066FF); color: white; font-weight: 600; box-shadow: 0 4px 20px rgba(30,144,255,0.4); }
+  
+  .main { flex: 1; min-width: 0; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 32px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.6), rgba(2,6,23,0.8));
+    border-bottom: 1px solid rgba(30,144,255,0.1);
+    backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 30;
+  }
+  .topbar h1 { font-size: 20px; font-weight: bold; text-transform: capitalize; font-family: 'Space Grotesk'; display: flex; align-items: center; gap: 10px; }
+  .topbar p { font-size: 11px; color: #64748b; }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .status-pill {
+    padding: 6px 12px; border-radius: 8px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.3);
+    color: #4ade80;
+    font-size: 11px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .status-pill .pulse { width: 8px; height: 8px; border-radius: 999px; background: #4ade80; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .user-chip { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 10px; background: rgba(30,41,59,0.5); }
+  .avatar { width: 32px; height: 32px; border-radius: 999px; background: linear-gradient(135deg, #1E90FF, #0066FF); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; }
+  
+  .content { padding: 32px; }
+  
+  .mobile-nav { display: none; padding: 12px 16px; background: rgba(0,0,0,0.6); border-bottom: 1px solid rgba(30,144,255,0.1); position: sticky; top: 0; z-index: 30; }
+  .mobile-nav-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .mobile-nav-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .mobile-nav-tabs::-webkit-scrollbar { display: none; }
+  .mobile-tab { padding: 6px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; background: rgba(30,41,59,0.5); color: #94a3b8; border: none; cursor: pointer; }
+  .mobile-tab.active { background: linear-gradient(135deg, #1E90FF, #0066FF); color: white; font-weight: 600; }
+  
+  @media (max-width: 1024px) {
+    .sidebar { display: none; }
+    .topbar { display: none; }
+    .mobile-nav { display: block; }
+    .content { padding: 16px; }
+  }
+  
+  /* GRIDS */
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 1024px) { .grid-3 { grid-template-columns: 1fr 1fr; } .grid-4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  
+  /* STATS */
+  .stat { padding: 20px; }
+  .stat-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .stat-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .stat-value { font-size: 24px; font-weight: bold; font-family: 'Space Grotesk'; margin-bottom: 4px; }
+  .stat-sub { font-size: 11px; color: #94a3b8; display: flex; align-items: center; gap: 4px; }
+  
+  .ic-green { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #4ade80; }
+  .ic-blue { background: rgba(30,144,255,0.1); border: 1px solid rgba(30,144,255,0.3); color: #60a5fa; }
+  .ic-yellow { background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.3); color: #facc15; }
+  .ic-red { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; }
+  .text-blue { color: #60a5fa; }
+  .text-green { color: #4ade80; }
+  .text-red { color: #f87171; }
+  .text-yellow { color: #facc15; }
+  .text-purple { color: #c084fc; }
+  .text-slate { color: #94a3b8; }
+  
+  .chart-card { padding: 24px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .chart-title { font-weight: bold; font-size: 18px; font-family: 'Space Grotesk'; }
+  .chart-sub { font-size: 11px; color: #94a3b8; }
+  
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: rgba(30,41,59,0.3); border-bottom: 1px solid #334155; }
+  th { padding: 12px 16px; text-align: left; font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight: 600; }
+  td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid rgba(30,41,59,0.5); }
+  tbody tr:hover { background: rgba(30,41,59,0.2); }
+  
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 500; display: inline-block; }
+  .b-green { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+  .b-yellow { background: rgba(234,179,8,0.1); color: #facc15; border: 1px solid rgba(234,179,8,0.3); }
+  .b-red { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .b-purple { background: rgba(168,85,247,0.1); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); }
+  .b-blue { background: rgba(30,144,255,0.1); color: #60a5fa; border: 1px solid rgba(30,144,255,0.3); }
+  .b-slate { background: rgba(71,85,105,0.4); color: #cbd5e1; border: 1px solid #475569; }
+  
+  .btn { padding: 8px 16px; border-radius: 10px; font-size: 14px; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-bg { background: rgba(30,41,59,0.5); color: #cbd5e1; }
+  
+  .icon-btn { width: 32px; height: 32px; background: rgba(30,41,59,0.5); border: none; border-radius: 8px; cursor: pointer; color: #94a3b8; display: inline-flex; align-items: center; justify-content: center; }
+  .icon-btn:hover { background: rgba(30,41,59,0.8); }
+  .icon-btn.danger:hover { background: rgba(239,68,68,0.2); color: #f87171; }
+  
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .toolbar-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  
+  .search-wrap { flex: 1; max-width: 400px; position: relative; }
+  .search-wrap i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #64748b; }
+  .search-wrap input { padding-left: 36px; }
+  
+  .activity-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; }
+  .activity-row:hover { background: rgba(30,41,59,0.3); }
+  .activity-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+  
+  .plan-card { padding: 24px; }
+  .plan-card.popular { border-color: rgba(30,144,255,0.4); box-shadow: 0 0 15px rgba(30,144,255,0.3); }
+  
+  .gateway-card { padding: 16px; border-radius: 12px; border: 1px solid #334155; }
+  .gateway-card.connected { border-color: rgba(34,197,94,0.3); background: rgba(34,197,94,0.05); }
+  
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login" class="login-screen">
+  <div class="card-dark login-card">
+    <div style="text-align: center; margin-bottom: 28px;">
+      <div class="crown-badge">
+        <i data-lucide="crown" style="width:12px;height:12px"></i>
+        MASTER PANEL
+      </div>
+      <div style="display: flex; justify-content: center; align-items: center; gap: 0;">
+        <span class="logo-ha" style="font-size: 44px;">HA</span>
+        <span class="logo-desk" style="font-size: 44px;">desk</span>
+      </div>
+      <p style="color: #94a3b8; font-size: 13px; margin-top: 8px;">Acesso restrito · HA Desenvolvimento</p>
+    </div>
+    
+    <div style="margin-bottom: 16px;">
+      <label style="font-size: 12px; color: #94a3b8; margin-bottom: 6px; display: block;">E-mail master</label>
+      <input type="email" placeholder="admin@hadesenvolvimento.com">
+    </div>
+    <div style="margin-bottom: 16px;">
+      <label style="font-size: 12px; color: #94a3b8; margin-bottom: 6px; display: block;">Senha</label>
+      <input type="password" placeholder="••••••••">
+    </div>
+    <div style="margin-bottom: 24px;">
+      <label style="font-size: 12px; color: #94a3b8; margin-bottom: 6px; display: block;">Código 2FA</label>
+      <input type="text" placeholder="000 000" style="letter-spacing: 4px; text-align: center;">
+    </div>
+    <button onclick="goToPanel()" class="btn-primary" style="width: 100%; padding: 14px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;">
+      <i data-lucide="shield-check" style="width:18px;height:18px"></i> Acessar Painel Master
+    </button>
+    
+    <div style="text-align: center; margin-top: 24px; padding-top: 24px; border-top: 1px solid #1e293b;">
+      <div style="font-size: 11px; color: #64748b; display: flex; align-items: center; gap: 6px; justify-content: center;">
+        <i data-lucide="lock" style="width:12px;height:12px"></i>
+        Conexão segura · Acesso monitorado
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div id="screen-panel" class="hidden">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div style="display:flex;align-items:center;gap:0;">
+          <span class="logo-ha" style="font-size:24px;">HA</span><span class="logo-desk" style="font-size:24px;">desk</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;margin-top:6px;">
+          <i data-lucide="crown" style="width:12px;height:12px;color:#60a5fa"></i>
+          <span style="font-size:11px;color:#60a5fa;font-weight:600;letter-spacing:1px;">MASTER</span>
+        </div>
+      </div>
+      <nav id="sidebar-nav" style="display:flex;flex-direction:column;gap:4px;"></nav>
+      <div style="margin-top:32px;padding-top:24px;border-top:1px solid #1e293b;">
+        <button class="nav-item" onclick="logout()">
+          <i data-lucide="log-out" style="width:16px;height:16px"></i> Sair
+        </button>
+      </div>
+    </aside>
+    
+    <div class="main">
+      <div class="mobile-nav">
+        <div class="mobile-nav-top">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="logo-ha" style="font-size:22px;">HA</span><span class="logo-desk" style="font-size:22px;">desk</span>
+            <i data-lucide="crown" style="width:14px;height:14px;color:#60a5fa"></i>
+          </div>
+          <button onclick="logout()" style="background:none;border:none;color:#94a3b8;cursor:pointer;">
+            <i data-lucide="log-out" style="width:20px;height:20px"></i>
+          </button>
+        </div>
+        <div class="mobile-nav-tabs" id="mobile-tabs"></div>
+      </div>
+      
+      <div class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard <span class="badge b-blue" style="font-weight:400;">Admin</span></h1>
+          <p>HA Desenvolvimento · Master Panel</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="status-pill"><span class="pulse"></span> Sistema operacional</div>
+          <div class="user-chip">
+            <div class="avatar"><i data-lucide="crown" style="width:14px;height:14px"></i></div>
+            <div>
+              <div style="font-size:13px;font-weight:600;">Admin HA</div>
+              <div style="font-size:11px;color:#94a3b8;">Owner</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="content" id="content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== SUPABASE =====
+const SUPA_URL='https://rkknyxmrugmszynmeleh.supabase.co/rest/v1';
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJra255eG1ydWdtc3p5bm1lbGVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxNzYzMDYsImV4cCI6MjA5Mzc1MjMwNn0.7zj23eM6MvV0K0z4WiL0T2EWPo_G3lTfY2r3xezL_Eo';
+const SB_H={'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+const SB={
+  async get(t,q=''){const r=await fetch(`${SUPA_URL}/${t}${q}`,{headers:SB_H});if(!r.ok)throw await r.json();return r.json()},
+  async post(t,b){const r=await fetch(`${SUPA_URL}/${t}`,{method:'POST',headers:SB_H,body:JSON.stringify(b)});if(!r.ok)throw await r.json();return r.json()},
+  async patch(t,q,b){const r=await fetch(`${SUPA_URL}/${t}${q}`,{method:'PATCH',headers:SB_H,body:JSON.stringify(b)});if(!r.ok)throw await r.json();return r.json()},
+  async delete(t,q){const r=await fetch(`${SUPA_URL}/${t}${q}`,{method:'DELETE',headers:SB_H});if(!r.ok)throw await r.json();return r.json()}
+};
+
+// ===== STATE =====
+const NAV_ITEMS=[
+  {id:'dashboard',label:'Dashboard',icon:'home'},
+  {id:'profissionais',label:'Profissionais',icon:'users'},
+  {id:'pagamentos',label:'Pagamentos',icon:'credit-card'},
+  {id:'planos',label:'Planos',icon:'crown'},
+  {id:'metricas',label:'Métricas',icon:'bar-chart-3'},
+  {id:'comunicacao',label:'Comunicação',icon:'message-circle'},
+  {id:'config',label:'Configurações',icon:'settings'},
+];
+let currentSection='dashboard';
+let PROFS=[];
+let PLANOS_DB=[];
+let filterStatus='todos';
+let searchQ='';
+
+// ===== AUTH =====
+function goToPanel(){
+  document.getElementById('screen-login').classList.add('hidden');
+  document.getElementById('screen-panel').classList.remove('hidden');
+  initPanel();
+}
+function logout(){
+  if(confirm('Sair do painel master?')){
+    document.getElementById('screen-panel').classList.add('hidden');
+    document.getElementById('screen-login').classList.remove('hidden');
+    lucide.createIcons();
+  }
+}
+
+// ===== INIT =====
+function initPanel(){
+  buildNav();
+  loadAndRender();
+}
+function buildNav(){
+  const sidebarNav=document.getElementById('sidebar-nav');
+  sidebarNav.innerHTML='';
+  NAV_ITEMS.forEach(item=>{
+    const btn=document.createElement('button');
+    btn.className='nav-item'+(item.id===currentSection?' active':'');
+    btn.innerHTML=`<i data-lucide="${item.icon}" style="width:16px;height:16px"></i> ${item.label}`;
+    btn.onclick=()=>navigate(item.id);
+    btn.dataset.id=item.id;
+    sidebarNav.appendChild(btn);
+  });
+  const mobileTabs=document.getElementById('mobile-tabs');
+  mobileTabs.innerHTML='';
+  NAV_ITEMS.forEach(item=>{
+    const btn=document.createElement('button');
+    btn.className='mobile-tab'+(item.id===currentSection?' active':'');
+    btn.textContent=item.label;
+    btn.onclick=()=>navigate(item.id);
+    btn.dataset.id=item.id;
+    mobileTabs.appendChild(btn);
+  });
+  lucide.createIcons();
+}
+async function loadAndRender(){
+  try{
+    [PROFS,PLANOS_DB]=await Promise.all([
+      SB.get('profissionais','?order=criado_em.desc'),
+      SB.get('planos','?order=preco.asc')
+    ]);
+  }catch(e){console.warn('Supabase load error',e)}
+  renderContent();
+}
+function navigate(section){
+  currentSection=section;
+  document.querySelectorAll('.nav-item,.mobile-tab').forEach(el=>el.classList.toggle('active',el.dataset.id===section));
+  document.getElementById('page-title').innerHTML=NAV_ITEMS.find(i=>i.id===section).label+' <span class="badge b-blue" style="font-weight:400;">Admin</span>';
+  loadAndRender();
+}
+function renderContent(){
+  document.getElementById('content').innerHTML=SECTIONS[currentSection]();
+  lucide.createIcons();
+  if(SECTION_CHARTS[currentSection])setTimeout(()=>SECTION_CHARTS[currentSection](),80);
+}
+
+// ===== HELPERS =====
+function statCard(label,value,sub,icon,iconColor,subColor){
+  return `<div class="card-dark stat"><div class="stat-head"><span class="stat-label">${label}</span><div class="stat-icon ic-${iconColor}"><i data-lucide="${icon}" style="width:16px;height:16px"></i></div></div><div class="stat-value">${value}</div><div class="stat-sub text-${subColor}">${sub}</div></div>`;
+}
+function statusBadge(s){
+  const map={ativo:'b-green',trial:'b-blue',inadimplente:'b-yellow',expirado:'b-yellow',bloqueado:'b-red'};
+  return `<span class="badge ${map[s]||'b-slate'}">${s.charAt(0).toUpperCase()+s.slice(1)}</span>`;
+}
+function planoBadge(p){
+  const map={premium:'b-purple',pro:'b-blue',basico:'b-slate'};
+  return `<span class="badge ${map[(p||'').toLowerCase()]||'b-slate'}">${p||'—'}</span>`;
+}
+function fmtDate(d){if(!d)return'—';return new Date(d).toLocaleDateString('pt-BR')}
+function fmtMoney(v){return'R$ '+(parseFloat(v)||0).toFixed(2)}
+function notify(msg){
+  let el=document.getElementById('master-notif');
+  if(!el){el=document.createElement('div');el.id='master-notif';el.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(60px);background:#0f172a;border:1px solid #334155;color:#e2e8f0;padding:10px 20px;border-radius:999px;font-size:13px;z-index:999;transition:transform .3s;white-space:nowrap';document.body.appendChild(el)}
+  el.textContent=msg;el.style.transform='translateX(-50%) translateY(0)';
+  setTimeout(()=>el.style.transform='translateX(-50%) translateY(60px)',2800);
+}
+
+// ===== ACTIONS =====
+async function bloquearProfissional(id,bloquear){
+  const motivo=bloquear?prompt('Motivo do bloqueio:','Inadimplência'):'';
+  if(bloquear&&!motivo)return;
+  try{
+    await SB.patch('profissionais',`?id=eq.${id}`,{bloqueado:bloquear,bloqueio_motivo:motivo||null,status:bloquear?'bloqueado':'ativo'});
+    notify(bloquear?'🔒 Profissional bloqueado':'✅ Acesso restaurado');
+    await loadAndRender();
+  }catch(e){notify('❌ Erro: '+e.message)}
+}
+async function alterarPlano(id,planoAtual){
+  const planos=PLANOS_DB.map(p=>p.nome).join(', ');
+  const novo=prompt(`Novo plano (${planos}):`,planoAtual||'');
+  if(!novo)return;
+  try{
+    await SB.patch('profissionais',`?id=eq.${id}`,{plano:novo.toLowerCase(),status:'ativo',bloqueado:false});
+    notify('✅ Plano alterado para '+novo);
+    await loadAndRender();
+  }catch(e){notify('❌ Erro: '+e.message)}
+}
+async function estenderTrial(id){
+  const dias=prompt('Quantos dias de trial adicionar?','7');
+  if(!dias)return;
+  const novoFim=new Date(Date.now()+parseInt(dias)*86400000).toISOString();
+  try{
+    await SB.patch('profissionais',`?id=eq.${id}`,{trial_fim:novoFim,status:'trial',bloqueado:false});
+    notify(`✅ Trial estendido por ${dias} dias`);
+    await loadAndRender();
+  }catch(e){notify('❌ Erro: '+e.message)}
+}
+async function salvarPlano(id){
+  const nome=document.getElementById('pn-nome-'+id).value.trim();
+  const preco=parseFloat(document.getElementById('pn-preco-'+id).value)||0;
+  const descricao=document.getElementById('pn-desc-'+id).value.trim();
+  const popular=document.getElementById('pn-pop-'+id).checked;
+  if(!nome||!preco){notify('⚠️ Preencha nome e preço');return}
+  try{
+    if(id==='new'){
+      await SB.post('planos',{nome,preco,descricao,popular,ativo:true,recursos:'[]'});
+    }else{
+      await SB.patch('planos',`?id=eq.${id}`,{nome,preco,descricao,popular});
+    }
+    notify('✅ Plano salvo!');
+    await loadAndRender();
+  }catch(e){notify('❌ Erro: '+e.message)}
+}
+async function deletarPlano(id){
+  if(!confirm('Excluir este plano?'))return;
+  try{
+    await SB.patch('planos',`?id=eq.${id}`,{ativo:false});
+    notify('🗑️ Plano desativado');
+    await loadAndRender();
+  }catch(e){notify('❌ Erro')}
+}
+
+// ===== SECTIONS =====
+const SECTIONS={
+  dashboard:()=>{
+    const ativos=PROFS.filter(p=>p.status==='ativo').length;
+    const trials=PROFS.filter(p=>p.status==='trial').length;
+    const inadimplentes=PROFS.filter(p=>p.status==='inadimplente'||p.status==='expirado').length;
+    const bloqueados=PROFS.filter(p=>p.bloqueado).length;
+    const planoPrecosMap={};
+    PLANOS_DB.forEach(p=>planoPrecosMap[p.nome.toLowerCase()]=p.preco||0);
+    const mrr=PROFS.filter(p=>p.status==='ativo').reduce((s,p)=>{
+      const preco=planoPrecosMap[p.plano?.toLowerCase()]||0;
+      return s+preco;
+    },0);
+    const recentes=PROFS.slice(0,5);
+    return`
+    <div class="grid grid-4" style="margin-bottom:24px;">
+      ${statCard('MRR',fmtMoney(mrr),'Receita recorrente mensal','dollar-sign','green','green')}
+      ${statCard('Ativos',ativos,trials+' em trial','users','blue','slate')}
+      ${statCard('Inadimplentes',inadimplentes,'Precisam de ação','alert-circle','yellow','yellow')}
+      ${statCard('Bloqueados',bloqueados,'Acesso suspenso','ban','red','red')}
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 2fr;gap:24px;margin-bottom:24px;">
+      <div class="card-dark chart-card">
+        <div class="chart-title" style="margin-bottom:16px;">Por status</div>
+        <div style="position:relative;height:220px"><canvas id="chart-status"></canvas></div>
+      </div>
+      <div class="card-dark chart-card">
+        <div class="chart-title" style="margin-bottom:16px;">Cadastros recentes</div>
+        ${recentes.map(p=>`
+          <div class="activity-row">
+            <div class="activity-dot" style="background:${p.bloqueado?'#f87171':p.status==='trial'?'#60a5fa':'#4ade80'}"></div>
+            <div style="flex:1;font-size:13px">${p.nome}<span style="color:#64748b;margin-left:8px;font-size:11px">${p.email}</span></div>
+            <div style="font-size:11px;color:#64748b">${fmtDate(p.criado_em)}</div>
+          </div>
+        `).join('')}
+        ${!recentes.length?'<div style="color:#64748b;font-size:13px;text-align:center;padding:20px">Nenhum cadastro ainda</div>':''}
+      </div>
+    </div>
+    <div class="card-dark chart-card">
+      <div class="chart-title" style="margin-bottom:8px">Distribuição por plano</div>
+      <div style="position:relative;height:180px"><canvas id="chart-plans"></canvas></div>
+    </div>`;
+  },
+
+  profissionais:()=>{
+    let list=PROFS;
+    if(searchQ)list=list.filter(p=>p.nome?.toLowerCase().includes(searchQ)||p.email?.toLowerCase().includes(searchQ));
+    if(filterStatus!=='todos')list=list.filter(p=>filterStatus==='bloqueado'?p.bloqueado:p.status===filterStatus);
+    return`
+    <div class="toolbar">
+      <div class="search-wrap">
+        <i data-lucide="search" style="width:14px;height:14px"></i>
+        <input id="master-search" placeholder="Buscar nome ou e-mail..." value="${searchQ}" oninput="searchQ=this.value;renderContent()">
+      </div>
+      <div class="toolbar-group">
+        <select style="width:auto" onchange="filterStatus=this.value;renderContent()">
+          <option value="todos" ${filterStatus==='todos'?'selected':''}>Todos (${PROFS.length})</option>
+          <option value="ativo" ${filterStatus==='ativo'?'selected':''}>Ativos</option>
+          <option value="trial" ${filterStatus==='trial'?'selected':''}>Trial</option>
+          <option value="inadimplente" ${filterStatus==='inadimplente'?'selected':''}>Inadimplentes</option>
+          <option value="bloqueado" ${filterStatus==='bloqueado'?'selected':''}>Bloqueados</option>
+        </select>
+        <button class="btn btn-bg" onclick="loadAndRender()"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i> Atualizar</button>
+      </div>
+    </div>
+    <div class="card-dark" style="overflow:hidden">
+      <table>
+        <thead><tr><th>Profissional</th><th>Plano</th><th>Trial até</th><th>Cadastro</th><th>Status</th><th style="text-align:right">Ações</th></tr></thead>
+        <tbody>
+          ${list.length?list.map(p=>`
+            <tr>
+              <td><div style="display:flex;align-items:center;gap:12px">
+                <div class="avatar" style="background:${p.photo_url?'transparent':'rgba(30,144,255,0.2)'}">
+                  ${p.photo_url?`<img src="${p.photo_url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`:(p.nome||'?')[0]}
+                </div>
+                <div>
+                  <div style="font-weight:600;font-size:14px">${p.nome||'—'}</div>
+                  <div style="font-size:11px;color:#94a3b8">${p.email}</div>
+                  ${p.bloqueio_motivo?`<div style="font-size:10px;color:#f87171">🔒 ${p.bloqueio_motivo}</div>`:''}
+                </div>
+              </div></td>
+              <td>${planoBadge(p.plano)}</td>
+              <td style="font-size:12px;color:#94a3b8">${p.trial_fim?fmtDate(p.trial_fim):'—'}</td>
+              <td style="font-size:12px;color:#94a3b8">${fmtDate(p.criado_em)}</td>
+              <td>${statusBadge(p.status||'trial')}</td>
+              <td style="text-align:right">
+                <div style="display:flex;gap:4px;justify-content:flex-end">
+                  <button class="icon-btn" title="Alterar plano" onclick="alterarPlano('${p.id}','${p.plano||''}')"><i data-lucide="repeat" style="width:13px;height:13px"></i></button>
+                  <button class="icon-btn" title="Estender trial" onclick="estenderTrial('${p.id}')"><i data-lucide="calendar-plus" style="width:13px;height:13px"></i></button>
+                  ${p.bloqueado
+                    ?`<button class="icon-btn" title="Desbloquear" onclick="bloquearProfissional('${p.id}',false)" style="color:#4ade80"><i data-lucide="unlock" style="width:13px;height:13px"></i></button>`
+                    :`<button class="icon-btn danger" title="Bloquear" onclick="bloquearProfissional('${p.id}',true)"><i data-lucide="ban" style="width:13px;height:13px"></i></button>`
+                  }
+                </div>
+              </td>
+            </tr>
+          `).join(''):`<tr><td colspan="6" style="text-align:center;padding:40px;color:#64748b">Nenhum profissional encontrado</td></tr>`}
+        </tbody>
+      </table>
+    </div>`;
+  },
+
+  pagamentos:()=>{
+    const planoPrecosMap={};
+    PLANOS_DB.forEach(p=>planoPrecosMap[p.nome.toLowerCase()]=p.preco||0);
+    const ativos=PROFS.filter(p=>p.status==='ativo');
+    const mrr=ativos.reduce((s,p)=>s+(planoPrecosMap[p.plano?.toLowerCase()]||0),0);
+    const inadim=PROFS.filter(p=>['inadimplente','expirado'].includes(p.status));
+    const emAberto=inadim.reduce((s,p)=>s+(planoPrecosMap[p.plano?.toLowerCase()]||0),0);
+    return`
+    <div class="grid grid-3" style="margin-bottom:24px">
+      <div class="card-dark stat"><div class="stat-label" style="margin-bottom:8px">MRR ativo</div><div class="text-green" style="font-size:24px;font-weight:bold">${fmtMoney(mrr)}</div><div class="text-slate" style="font-size:11px;margin-top:4px">${ativos.length} profissionais ativos</div></div>
+      <div class="card-dark stat"><div class="stat-label" style="margin-bottom:8px">Em aberto</div><div class="text-yellow" style="font-size:24px;font-weight:bold">${fmtMoney(emAberto)}</div><div class="text-slate" style="font-size:11px;margin-top:4px">${inadim.length} inadimplentes</div></div>
+      <div class="card-dark stat"><div class="stat-label" style="margin-bottom:8px">Total cadastrados</div><div class="text-blue" style="font-size:24px;font-weight:bold">${PROFS.length}</div><div class="text-slate" style="font-size:11px;margin-top:4px">${PROFS.filter(p=>p.status==='trial').length} em trial</div></div>
+    </div>
+    <div class="card-dark chart-card">
+      <div style="margin-bottom:16px"><div class="chart-title">Profissionais por plano</div><div class="chart-sub">Valor mensal estimado</div></div>
+      ${PLANOS_DB.map(pl=>{
+        const count=PROFS.filter(p=>p.plano?.toLowerCase()===pl.nome.toLowerCase()&&p.status==='ativo').length;
+        return`<div style="padding:12px 0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(30,41,59,0.5)">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="stat-icon ic-blue" style="width:40px;height:40px;border-radius:10px"><i data-lucide="crown" style="width:18px;height:18px"></i></div>
+            <div><div style="font-weight:600;font-size:14px">Plano ${pl.nome}</div><div style="font-size:11px;color:#94a3b8">${count} ativos · ${fmtMoney(pl.preco)}/mês cada</div></div>
+          </div>
+          <div style="text-align:right"><div style="font-weight:bold;color:#4ade80">${fmtMoney(count*pl.preco)}</div><div style="font-size:11px;color:#94a3b8">MRR</div></div>
+        </div>`;
+      }).join('')}
+      ${!PLANOS_DB.length?'<div style="text-align:center;color:#64748b;padding:20px">Nenhum plano cadastrado</div>':''}
+    </div>`;
+  },
+
+  planos:()=>`
+    <div class="grid grid-3">
+      ${PLANOS_DB.filter(p=>p.ativo).map(p=>`
+        <div class="card-dark plan-card ${p.popular?'popular':''}">
+          ${p.popular?'<div class="badge b-blue" style="margin-bottom:12px;font-weight:600">MAIS POPULAR</div>':''}
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div><label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px">Nome</label>
+            <input id="pn-nome-${p.id}" value="${p.nome}" style="font-size:16px;font-weight:700"/></div>
+            <div><label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px">Preço mensal (R$)</label>
+            <input id="pn-preco-${p.id}" type="number" step="0.01" value="${p.preco}"/></div>
+            <div><label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px">Descrição</label>
+            <input id="pn-desc-${p.id}" value="${p.descricao||''}"/></div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+              <input id="pn-pop-${p.id}" type="checkbox" ${p.popular?'checked':''} style="width:auto"/> Plano em destaque
+            </label>
+            <div style="font-size:11px;color:#94a3b8">${PROFS.filter(pr=>pr.plano?.toLowerCase()===p.nome.toLowerCase()&&pr.status==='ativo').length} assinantes ativos</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:16px">
+            <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="salvarPlano('${p.id}')"><i data-lucide="save" style="width:13px;height:13px"></i> Salvar</button>
+            <button class="btn btn-bg" onclick="deletarPlano('${p.id}')"><i data-lucide="trash-2" style="width:13px;height:13px"></i></button>
+          </div>
+        </div>
+      `).join('')}
+      <div class="card-dark plan-card" style="border-style:dashed">
+        <div style="text-align:center;color:#64748b;margin-bottom:16px;font-size:13px">+ Novo plano</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div><label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px">Nome</label><input id="pn-nome-new" placeholder="Ex: Enterprise"/></div>
+          <div><label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px">Preço (R$)</label><input id="pn-preco-new" type="number" step="0.01" placeholder="0.00"/></div>
+          <div><label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px">Descrição</label><input id="pn-desc-new" placeholder="Descrição do plano"/></div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input id="pn-pop-new" type="checkbox" style="width:auto"/> Plano em destaque</label>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px" onclick="salvarPlano('new')"><i data-lucide="plus" style="width:13px;height:13px"></i> Criar plano</button>
+      </div>
+    </div>`,
+
+  metricas:()=>`
+    <div class="grid grid-2">
+      <div class="card-dark chart-card">
+        <div class="chart-title" style="margin-bottom:16px">Distribuição por status</div>
+        <div style="position:relative;height:260px"><canvas id="chart-metricas-status"></canvas></div>
+      </div>
+      <div class="card-dark chart-card">
+        <div class="chart-title" style="margin-bottom:16px">Indicadores chave</div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:8px">
+          ${[
+            {label:'Total de profissionais',val:PROFS.length,color:'#60a5fa'},
+            {label:'Taxa de conversão trial→pago',val:PROFS.length?Math.round(PROFS.filter(p=>p.status==='ativo').length/Math.max(1,PROFS.filter(p=>['ativo','bloqueado','inadimplente'].includes(p.status)).length)*100)+'%':'0%',color:'#4ade80'},
+            {label:'Taxa de churn (bloqueados)',val:PROFS.length?Math.round(PROFS.filter(p=>p.bloqueado).length/Math.max(1,PROFS.length)*100)+'%':'0%',color:'#f87171'},
+            {label:'Em trial agora',val:PROFS.filter(p=>p.status==='trial').length,color:'#facc15'},
+          ].map(m=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:10px;background:rgba(30,41,59,0.3)">
+            <div style="font-size:13px;color:#94a3b8">${m.label}</div>
+            <div style="font-size:22px;font-weight:800;color:${m.color}">${m.val}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`,
+
+  comunicacao:()=>`
+    <div class="card-dark chart-card">
+      <div class="chart-title">Comunicado em massa via WhatsApp</div>
+      <p style="font-size:11px;color:#94a3b8;margin-top:4px;margin-bottom:16px">Abre WhatsApp para cada profissional do grupo selecionado</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <select id="comm-filtro">
+          <option value="todos">Todos os profissionais (${PROFS.length})</option>
+          <option value="ativo">Apenas ativos (${PROFS.filter(p=>p.status==='ativo').length})</option>
+          <option value="trial">Apenas em trial (${PROFS.filter(p=>p.status==='trial').length})</option>
+          <option value="inadimplente">Inadimplentes (${PROFS.filter(p=>p.status==='inadimplente').length})</option>
+        </select>
+        <textarea id="comm-msg" rows="5" placeholder="Digite a mensagem que será enviada..."></textarea>
+        <button class="btn btn-primary" onclick="enviarMassa()" style="width:fit-content">
+          <i data-lucide="send" style="width:14px;height:14px"></i> Enviar via WhatsApp
+        </button>
+      </div>
+    </div>`,
+
+  config:()=>`
+    <div class="grid grid-2">
+      <div class="card-dark chart-card">
+        <div class="chart-title" style="margin-bottom:16px">Resumo do banco de dados</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          ${[
+            {label:'Total de profissionais',val:PROFS.length},
+            {label:'Ativos',val:PROFS.filter(p=>p.status==='ativo').length},
+            {label:'Em trial',val:PROFS.filter(p=>p.status==='trial').length},
+            {label:'Bloqueados',val:PROFS.filter(p=>p.bloqueado).length},
+            {label:'Planos cadastrados',val:PLANOS_DB.filter(p=>p.ativo).length},
+          ].map(r=>`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(30,41,59,0.5);font-size:13px"><span style="color:#94a3b8">${r.label}</span><span style="font-weight:700">${r.val}</span></div>`).join('')}
+        </div>
+        <button class="btn btn-bg" style="margin-top:16px" onclick="loadAndRender()"><i data-lucide="refresh-cw" style="width:13px;height:13px"></i> Atualizar dados</button>
+      </div>
+      <div class="card-dark chart-card">
+        <div class="chart-title" style="margin-bottom:16px">Ação em lote</div>
+        <p style="font-size:12px;color:#94a3b8;margin-bottom:16px">Bloquear automaticamente profissionais com trial expirado</p>
+        <button class="btn btn-primary" onclick="bloquearExpirados()"><i data-lucide="ban" style="width:14px;height:14px"></i> Bloquear trials expirados</button>
+        <div style="margin-top:16px;padding:12px;background:rgba(30,41,59,0.3);border-radius:10px;font-size:12px;color:#64748b">
+          ⚠️ Esta ação bloqueará todos os profissionais com trial vencido e status diferente de "ativo".
+        </div>
+      </div>
+    </div>`,
+};
+
+// ===== COMMUNICATION =====
+function enviarMassa(){
+  const filtro=document.getElementById('comm-filtro').value;
+  const msg=document.getElementById('comm-msg').value.trim();
+  if(!msg){notify('⚠️ Digite uma mensagem');return}
+  let lista=PROFS;
+  if(filtro!=='todos')lista=PROFS.filter(p=>p.status===filtro);
+  const comWpp=lista.filter(p=>p.whatsapp);
+  if(!comWpp.length){notify('Nenhum profissional com WhatsApp no grupo');return}
+  comWpp.forEach((p,i)=>{
+    setTimeout(()=>{
+      const wpp=p.whatsapp.replace(/\D/g,'');
+      window.open(`https://wa.me/${wpp}?text=${encodeURIComponent(msg)}`,'_blank');
+    },i*600);
+  });
+  notify(`📲 Abrindo ${comWpp.length} conversas...`);
+}
+
+// ===== BULK ACTIONS =====
+async function bloquearExpirados(){
+  const hoje=new Date().toISOString().split('T')[0];
+  const expirados=PROFS.filter(p=>p.status==='trial'&&p.trial_fim&&p.trial_fim.split('T')[0]<hoje&&!p.bloqueado);
+  if(!expirados.length){notify('✅ Nenhum trial expirado encontrado');return}
+  if(!confirm(`Bloquear ${expirados.length} profissional(is) com trial expirado?`))return;
+  let count=0;
+  for(const p of expirados){
+    try{
+      await SB.patch('profissionais',`?id=eq.${p.id}`,{bloqueado:true,status:'expirado',bloqueio_motivo:'Trial expirado automaticamente'});
+      count++;
+    }catch(e){console.error(e)}
+  }
+  notify(`🔒 ${count} profissional(is) bloqueado(s)`);
+  await loadAndRender();
+}
+
+// ===== CHARTS =====
+const SECTION_CHARTS={
+  dashboard:()=>{
+    // Status pie
+    const ctx2=document.getElementById('chart-status');
+    if(ctx2){
+      const ativos=PROFS.filter(p=>p.status==='ativo').length;
+      const trials=PROFS.filter(p=>p.status==='trial').length;
+      const inad=PROFS.filter(p=>['inadimplente','expirado'].includes(p.status)).length;
+      const bloq=PROFS.filter(p=>p.bloqueado).length;
+      new Chart(ctx2,{type:'doughnut',data:{labels:['Ativos','Trial','Inadimplentes','Bloqueados'],datasets:[{data:[ativos,trials,inad,bloq],backgroundColor:['#4ade80','#60a5fa','#facc15','#f87171'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:11}}}}}});
+    }
+    // Plans pie
+    const ctx3=document.getElementById('chart-plans');
+    if(ctx3){
+      const labels=PLANOS_DB.map(p=>p.nome);
+      const data=PLANOS_DB.map(p=>PROFS.filter(pr=>pr.plano?.toLowerCase()===p.nome.toLowerCase()).length);
+      new Chart(ctx3,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:['#4DA8FF','#1E90FF','#a855f7','#00D68F'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:11}}}}}});
+    }
+  },
+  metricas:()=>{
+    const ctx=document.getElementById('chart-metricas-status');
+    if(ctx){
+      const ativos=PROFS.filter(p=>p.status==='ativo').length;
+      const trials=PROFS.filter(p=>p.status==='trial').length;
+      const inad=PROFS.filter(p=>['inadimplente','expirado'].includes(p.status)).length;
+      const bloq=PROFS.filter(p=>p.bloqueado).length;
+      new Chart(ctx,{type:'bar',data:{labels:['Ativos','Trial','Inadimplentes','Bloqueados'],datasets:[{data:[ativos,trials,inad,bloq],backgroundColor:['#4ade80','#60a5fa','#facc15','#f87171'],borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#1e293b'},ticks:{color:'#64748b'}},y:{grid:{color:'#1e293b'},ticks:{color:'#64748b',stepSize:1}}}}});
+    }
+  }
+};
+
+lucide.createIcons();
+</script>
+</body>
+</html>
